@@ -21,6 +21,7 @@ import {
   forceColour,
   forceName,
   standings,
+  crusadeName,
 } from "@/lib/utils/stats";
 import { AddUnitForm } from "@/components/roster/AddUnitForm";
 import { useAuth } from "@/hooks/useAuth";
@@ -142,6 +143,7 @@ export function RosterPage() {
   const factionModule = resolveFactionModule(roster.factionName);
   const colour = forceColour(roster);
   const name = roster.factionName || "Unnamed force";
+  const owner = crusadeName(crusade, roster.player);
 
   // Where this force stands in its crusade.
   const table = crusade ? standings(mirrors ?? [], crusade.battles ?? []) : [];
@@ -242,8 +244,8 @@ export function RosterPage() {
                 {isOwner
                   ? "Your force"
                   : isGmHere
-                    ? `${roster.player.displayName}'s force`
-                    : `${roster.player.displayName}'s force, read-only`}
+                    ? `${owner}'s force`
+                    : `${owner}'s force, read-only`}
               </span>
               {row && row.played > 0 && (
                 <span data-testid="force-record">
@@ -332,13 +334,13 @@ export function RosterPage() {
             {correcting ? (
               <>
                 <strong className="font-semibold">
-                  You are correcting {roster.player.displayName}'s force.
+                  You are correcting {owner}'s force.
                 </strong>{" "}
                 Lock it again when you are done.
               </>
             ) : (
               <>
-                You are viewing {roster.player.displayName}'s force.
+                You are viewing {owner}'s force.
               </>
             )}
           </p>

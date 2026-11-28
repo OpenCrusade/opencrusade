@@ -3,6 +3,8 @@ import { rememberReturnTo } from "@/lib/utils/return-to";
 import { useState } from "react";
 import { Link, Navigate, useNavigate, useParams } from "react-router-dom";
 import { NewRosterForm } from "@/components/roster/NewRosterForm";
+import { WarlordBadge } from "@/components/roster/WarlordBadge";
+import { isWarlord } from "@/lib/utils/warlord";
 import { addUnits } from "@/lib/sync/roster-ops";
 import { Card, Crest, Dot, FormChips } from "@/components/ui/kit";
 import { teamStyle } from "@/lib/utils/team";
@@ -697,6 +699,7 @@ function MirrorRow({
     mirror.factionName && mirror.factionName !== (mirror.crusadeBanner ?? "")
       ? mirror.factionName
       : null;
+  const warlord = mirror.units.find(isWarlord);
 
   return (
     <tr className="border-b border-rule hover:bg-paper-2">
@@ -733,6 +736,12 @@ function MirrorRow({
                 </button>
               )}
             </div>
+            {warlord && (
+              <div className="flex items-center gap-2 mt-1 text-[13px]" data-testid="force-warlord">
+                <WarlordBadge />
+                <span className="truncate">{warlord.name}</span>
+              </div>
+            )}
             {subline && (
               <div className="font-mono text-[13px] text-mute mt-1">
                 Library: {subline}

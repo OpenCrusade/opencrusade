@@ -8,6 +8,7 @@ import { useGmCorrection } from "@/hooks/useGmCorrection";
 import { useAuth } from "@/hooks/useAuth";
 import { useUpdateEquipment } from "@/hooks/useRequisitions";
 import { useCrusadeList } from "@/hooks/useCrusade";
+import { crusadeName } from "@/lib/utils/stats";
 import {
   useAdjustUnitXp,
   useApplyScar,
@@ -44,6 +45,7 @@ export function UnitDetailPage() {
   const updateNotes = useUpdateUnitNotes(rosterId ?? "", unitId ?? "");
   const updateEquipment = useUpdateEquipment(rosterId ?? "", unitId ?? "");
   const { data: crusadesForHistory } = useCrusadeList();
+  const crusade = crusadesForHistory?.find((c) => c.id === roster?.attachedTo?.[0]?.crusadeId);
 
   const [showHonour, setShowHonour] = useState(false);
   const [showScar, setShowScar] = useState(false);
@@ -118,7 +120,7 @@ export function UnitDetailPage() {
               </button>
             )}
             <span className="label-mono">
-              Owner · {roster.player.displayName}
+              Owner · {crusadeName(crusade, roster.player)}
             </span>
           </div>
         }
