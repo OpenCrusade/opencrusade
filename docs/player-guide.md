@@ -137,7 +137,9 @@ Units are matched by name and datasheet. Give your units names in your list buil
 
 Under **This force**:
 
-- **.ros file** downloads your force for BattleScribe-compatible apps.
+- **New Recruit file** downloads your force as a `.ros` list to import into New Recruit. It is built from the New Recruit list you imported, brought up to date: units you removed are left out, and names, points, ranks, the Warlord, XP, battle tallies, supply limit and requisition points follow your force. Honours and scars you removed are dropped. Each unit's notes carry its crusade summary, which also covers what New Recruit's own entries can't (new honours and scars, wargear changed here).
+
+  New Recruit needs its own IDs for every unit, so only units that came from a New Recruit list can go in the file. Units you added by hand are left out, and the app tells you which. A force built entirely by hand can't be exported this way. To fix a force imported before this existed, import your list again with **Update my units**.
 - **JSON backup** downloads a backup. You can import it again with **Import a list**.
 
 ### Faction and colour

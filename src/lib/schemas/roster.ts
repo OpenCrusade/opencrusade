@@ -1,3 +1,4 @@
+import { listNodeSchema } from "@/lib/import/list-source";
 import { z } from "zod";
 import { googleUserSchema } from "./user";
 
@@ -87,6 +88,8 @@ export const crusadeCardSchema = z.object({
   datasheetId: z.string().optional(),
   /** This unit's id in the army list it was imported from. */
   importId: z.string().max(200).optional(),
+  /** The unit as its New Recruit list has it (ids, no rules text), for export. */
+  listEntry: listNodeSchema.optional(),
   pointsCost: z.number().int().min(0),
   modelCount: z.number().int().min(0),
   experiencePoints: z.number().int().min(0),
@@ -180,6 +183,12 @@ export const playerRosterSchema = z.object({
    * each module validates its own slice.
    */
   factionState: z.record(z.string(), z.unknown()).optional(),
+  /**
+   * The New Recruit list this force was last imported from: its roster
+   * and forces with units as placeholders (ids only, no rules text).
+   * Lets the force be exported back into a file New Recruit opens.
+   */
+  listSource: listNodeSchema.optional(),
 });
 
 /**

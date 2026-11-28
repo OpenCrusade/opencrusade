@@ -17,6 +17,7 @@ export interface NewRosterFormProps {
     values: NewRosterFormValues & {
       units?: ImportedRoster["units"];
       orderOfBattle?: ImportedRoster["orderOfBattle"];
+      listSource?: ImportedRoster["listSource"];
     },
   ) => Promise<void>;
   /** Set when the roster will go straight into a crusade. */
@@ -54,7 +55,9 @@ export function NewRosterForm({ onClose, onSubmit, crusadeName }: NewRosterFormP
     try {
       await onSubmit({
         ...values,
-        ...(imported ? { units: imported.units, orderOfBattle: imported.orderOfBattle } : {}),
+        ...(imported
+          ? { units: imported.units, orderOfBattle: imported.orderOfBattle, listSource: imported.listSource }
+          : {}),
       });
     } catch (err) {
       setSubmitError(err instanceof Error ? err.message : String(err));

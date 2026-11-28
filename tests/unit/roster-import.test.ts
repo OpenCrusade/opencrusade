@@ -1,7 +1,5 @@
 import { describe, expect, it } from "vitest";
 import { parseRosterJson, parseRosterXml } from "@/lib/import/roster-import";
-import { rosterToRos } from "@/lib/export/roster-export";
-import type { PlayerRoster } from "@/types";
 
 const ROS = `<?xml version="1.0" encoding="UTF-8" standalone="yes"?>
 <roster id="r1" name="Crusade 1000" battleScribeVersion="2.03" xmlns="http://www.battlescribe.net/schema/rosterSchema">
@@ -105,21 +103,6 @@ describe("roster import", () => {
     expect(r.units).toHaveLength(2);
     expect(r.units[0]).toMatchObject({ name: "Commander", isCharacter: true, pointsCost: 90 });
     expect(r.units[1]).toMatchObject({ modelCount: 5, pointsCost: 75 });
-  });
-
-  it("round-trips this app's own .ros export", () => {
-    const roster = {
-      id: "r",
-      factionName: "Red Force",
-      units: [
-        { id: "u1", name: "Old Reliable", datasheetName: "Heavy Walker", pointsCost: 140, modelCount: 1,
-          isCharacter: false, rank: "Battle-ready", experiencePoints: 0, battlesPlayed: 0,
-          battlesSurvived: 0, enemiesDestroyed: 0, battleHonours: [], battleScars: [], equipment: [] },
-      ],
-    } as unknown as PlayerRoster;
-    const r = parseRosterXml(rosterToRos(roster));
-    expect(r.factionName).toBe("Red Force");
-    expect(r.units[0]).toMatchObject({ name: "Old Reliable", datasheetName: "Heavy Walker", pointsCost: 140 });
   });
 
   it("rejects files that are not rosters", () => {

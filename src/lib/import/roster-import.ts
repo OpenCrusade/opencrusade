@@ -13,7 +13,11 @@
  * that is read too: XP, battle tallies, Crusade Points, and the names
  * of battle honours and scars, plus the Order of Battle's supply limit
  * and requisition points. No rules or profiles are read or kept.
+ *
+ * The list's ids and structure (no rules text) are kept as well, so the
+ * force can be exported back to New Recruit (see list-source.ts).
  */
+import { kids, listNodeFromJson, listNodeFromXml, type ListNode } from "./list-source";
 
 export interface ImportedUnit {
   name: string;
@@ -30,6 +34,8 @@ export interface ImportedUnit {
   crusade?: ImportedProgress;
   /** The list makes this unit the Warlord. */
   isWarlord?: boolean;
+  /** The unit as the list has it (ids, no rules text), for export. */
+  listEntry?: ListNode;
 }
 
 export interface ImportedHonour {
@@ -63,6 +69,8 @@ export interface ImportedRoster {
   units: ImportedUnit[];
   points: number;
   orderOfBattle?: ImportedOrderOfBattle;
+  /** The list's roster and forces with each unit left as a placeholder. */
+  listSource?: ListNode;
 }
 
 /** A roster node, whichever format it came from. */
@@ -298,19 +306,58 @@ function fromForces(name: string, forces: { catalogueName: string; selections: N
   };
 }
 
+const isUnitEntry = (n: ListNode) => n.a.type === "unit" || n.a.type === "model";
+
+// Kept only while it fits comfortably in the sheet.
+const MAX_SOURCE = 100_000;
+const MAX_ENTRY = 40_000;
+
+/**
+ * Keep the list's skeleton: units are lifted out of their forces (in
+ * the same order fromForces reads them) and left as placeholders.
+ */
+function withListSource(r: ImportedRoster, root: ListNode): ImportedRoster {
+  // Only a list made in New Recruit or BattleScribe: one this app wrote
+  // before it kept list ids has a made-up catalogue.
+  if (!root.a.gameSystemId || kids(root, "forces").some((f) => f.a.catalogueId === "opencrusade")) return r;
+  const entries: ListNode[] = [];
+  const forces = kids(root, "forces").map((f) => ({
+    ...f,
+    k: {
+      ...f.k,
+      selections: kids(f, "selections").map((s) => {
+        if (!isUnitEntry(s)) return s;
+        entries.push(s);
+        return { a: {}, unit: s.a.id ?? "" };
+      }),
+    },
+  }));
+  const source: ListNode = { a: root.a, k: { ...root.k, forces } };
+  if (JSON.stringify(source).length > MAX_SOURCE) return r;
+  return {
+    ...r,
+    listSource: source,
+    units: r.units.map((u, i) => {
+      const e = entries[i];
+      return e && JSON.stringify(e).length <= MAX_ENTRY ? { ...u, listEntry: e } : u;
+    }),
+  };
+}
+
 export function parseRosterXml(text: string): ImportedRoster {
   const doc = new DOMParser().parseFromString(text, "application/xml");
   const root = doc.documentElement;
   if (!root || root.localName !== "roster" || doc.getElementsByTagName("parsererror").length) {
     throw new Error("That isn't a roster file. Export the list as .ros, .rosz or JSON.");
   }
-  return fromForces(
+  const r = fromForces(
     root.getAttribute("name") ?? "",
     childList(root, "forces", "force").map((f) => ({
       catalogueName: f.getAttribute("catalogueName") ?? "",
       selections: childList(f, "selections", "selection").map(nodeFromXml),
     })),
   );
+  return withListSource(r, listNodeFromXml(root));
 }
 
 export function parseRosterJson(text: string): ImportedRoster {
@@ -353,13 +400,14 @@ export function parseRosterJson(text: string): ImportedRoster {
   if (forces.length === 0) {
     throw new Error("That isn't a roster file. Export the list as .ros, .rosz or JSON.");
   }
-  return fromForces(
+  const r = fromForces(
     str(roster.name),
     forces.map((f) => ({
       catalogueName: str(f.catalogueName),
       selections: arr(f.selections).map(nodeFromJson),
     })),
   );
+  return withListSource(r, listNodeFromJson(roster));
 }
 
 // ── .rosz (zip with one file) ─────────────────────────────────────

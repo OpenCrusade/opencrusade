@@ -550,7 +550,7 @@ export function CrusadePage() {
               factionName: values.factionName,
               ...values.orderOfBattle,
             });
-            if (values.units?.length) await addUnits(roster.id, values.units);
+            if (values.units?.length) await addUnits(roster.id, values.units, { listSource: values.listSource });
             await attachMutation.mutateAsync({ crusadeId, rosterId: roster.id });
             if (values.name?.trim()) {
               await renameMutation.mutateAsync({

@@ -139,7 +139,7 @@ export function RosterLibraryPage() {
               factionName: values.factionName,
               ...values.orderOfBattle,
             });
-            if (values.units?.length) await addUnits(roster.id, values.units);
+            if (values.units?.length) await addUnits(roster.id, values.units, { listSource: values.listSource });
             setShowNew(false);
             setCreateAfterConsent(false);
           }}
