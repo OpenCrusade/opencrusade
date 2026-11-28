@@ -221,6 +221,7 @@ export function useSetFaction(rosterId: string) {
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ["roster", rosterId] });
       queryClient.invalidateQueries({ queryKey: ["my-rosters"] });
+      queryClient.invalidateQueries({ queryKey: ["crusade"] });
     },
   });
 }

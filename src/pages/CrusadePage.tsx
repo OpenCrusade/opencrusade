@@ -735,7 +735,7 @@ function MirrorRow({
             </div>
             {subline && (
               <div className="font-mono text-[13px] text-mute mt-1">
-                Library: {subline}
+                Faction: {subline}
               </div>
             )}
           </>

@@ -100,12 +100,11 @@ export function NewRosterForm({ onClose, onSubmit, crusadeName }: NewRosterFormP
           <Field
             label="Faction"
             error={errors.factionName?.message}
-            description="Your army."
+            description="The army it belongs to, as in your list builder. Not the force's own name: that goes in the banner name below."
           >
             <input
               type="text"
               autoFocus
-              placeholder="e.g. The Ashen Host"
               {...register("factionName")}
               className="field"
             />
@@ -114,7 +113,7 @@ export function NewRosterForm({ onClose, onSubmit, crusadeName }: NewRosterFormP
           <Field
             label="Banner name (optional)"
             error={errors.name?.message}
-            description="A name for this force, if it has one."
+            description="Your force's own name, if it has one. It is what other players see."
           >
             <input
               type="text"
