@@ -1,30 +1,28 @@
 /**
- * Roster export, BattleScribe `.ros` XML and plain JSON.
+ * Roster export: a New Recruit list file (.ros), and a JSON backup.
  *
- * The .ros output targets the BattleScribe 2.03 rosterSchema with the
- * real wh40k-10e gameSystemId from BSData (fetched 2026-07-14 from
- * github.com/BSData/wh40k-10e). Honest limitation: our units are free
- * text with no catalogue entry ids, so third-party apps (New Recruit,
- * BattleScribe) import them as CUSTOM entries, names, points, model
- * counts and crusade notes carry over, but they don't link to official
- * datasheet profiles. True linked export would require shipping GW
- * catalogue data, which we deliberately don't do.
+ * New Recruit only opens a list whose units, weapons and settings carry
+ * its catalogue ids. This app keeps those ids when a list is imported
+ * (list-source.ts), so the export rebuilds the list New Recruit gave,
+ * brought up to date from the force:
+ *   - units removed here are left out; points, names and ranks follow
+ *     the force; the Warlord follows the force where the list allows;
+ *   - XP, battle tallies, supply limit and requisition points are
+ *     written into New Recruit's own Crusade entries where the list has
+ *     them; honours and scars removed here are dropped;
+ *   - every unit carries a crusade summary in its notes, which covers
+ *     whatever New Recruit's entries can't (wargear changed here, new
+ *     honours and scars).
+ * A force (or unit) that never came from a New Recruit list has no ids,
+ * so it can't be exported this way.
  */
 
+import { kids, listNodeToXml, type ListNode } from "@/lib/import/list-source";
+import { withoutRank } from "@/lib/import/roster-import";
+import { isWarlord } from "@/lib/utils/warlord";
 import type { CrusadeCard, PlayerRoster } from "@/types";
 
-const GAME_SYSTEM_ID = "sys-352e-adc2-7639-d6a9";
-const GAME_SYSTEM_NAME = "Warhammer 40,000 10th Edition";
-const PTS_COST_TYPE_ID = "51b2-306e-1021-d207";
-
-function esc(s: string): string {
-  return s
-    .replace(/&/g, "&amp;")
-    .replace(/</g, "&lt;")
-    .replace(/>/g, "&gt;")
-    .replace(/"/g, "&quot;")
-    .replace(/'/g, "&apos;");
-}
+const PTS_TYPE_ID = "51b2-306e-1021-d207";
 
 function crusadeNotes(u: CrusadeCard): string {
   const parts = [
@@ -44,42 +42,182 @@ function crusadeNotes(u: CrusadeCard): string {
   return parts.join(" · ");
 }
 
-/** Serialise a roster as a best-effort BattleScribe .ros document. */
-export function rosterToRos(roster: PlayerRoster): string {
-  const totalPts = roster.units.reduce((sum, u) => sum + u.pointsCost, 0);
+const clone = <T,>(v: T): T => JSON.parse(JSON.stringify(v)) as T;
+const is = (re: RegExp, s: string | undefined) => re.test((s ?? "").trim());
+const isCrusade = (n: ListNode) => is(/^crusade(::|$)/i, n.a.group);
+const isWarlordEntry = (n: ListNode) =>
+  !isCrusade(n) && (is(/^warlord$/i, n.a.name) || kids(n, "categories").some((c) => is(/^warlord$/i, c.a.name)));
+const isPts = (c: ListNode) => is(/^(pts|points)$/i, c.a.name);
 
-  const selections = roster.units
-    .map((u) => {
-      const nameAttr = esc(u.datasheetName || u.name);
-      return [
-        `      <selection id="${esc(u.id)}" name="${nameAttr}" ` +
-          `entryId="opencrusade::${esc(u.id)}" number="1" type="unit" ` +
-          `customName="${esc(u.name)}" customNotes="${esc(crusadeNotes(u))}">`,
-        `        <costs><cost name="pts" typeId="${PTS_COST_TYPE_ID}" value="${u.pointsCost}.0"/></costs>`,
-        `      </selection>`,
-      ].join("\n");
-    })
-    .join("\n");
+function setKids(n: ListNode, wrapper: string, list: ListNode[]): void {
+  n.k = { ...n.k, [wrapper]: list };
+  if (list.length === 0) delete n.k[wrapper];
+}
 
-  return [
-    `<?xml version="1.0" encoding="UTF-8" standalone="yes"?>`,
-    `<roster id="${esc(roster.id)}" name="${esc(roster.factionName)}" ` +
-      `battleScribeVersion="2.03" gameSystemId="${GAME_SYSTEM_ID}" ` +
-      `gameSystemName="${GAME_SYSTEM_NAME}" gameSystemRevision="119" ` +
-      `xmlns="http://www.battlescribe.net/schema/rosterSchema">`,
-    `  <costs><cost name="pts" typeId="${PTS_COST_TYPE_ID}" value="${totalPts}.0"/></costs>`,
-    `  <forces>`,
-    `    <force id="${esc(roster.id)}::force" name="Crusade Force" ` +
-      `entryId="opencrusade::force" catalogueId="opencrusade" ` +
-      `catalogueRevision="1" catalogueName="${esc(roster.factionName)}">`,
-    `      <selections>`,
-    selections,
-    `      </selections>`,
-    `    </force>`,
-    `  </forces>`,
-    `</roster>`,
-    ``,
-  ].join("\n");
+/** Points on a node and everything under it. */
+function points(n: ListNode): number {
+  const own = kids(n, "costs").filter(isPts).reduce((s, c) => s + (Number(c.a.value) || 0), 0);
+  return own + kids(n, "selections").reduce((s, c) => s + points(c), 0);
+}
+
+function setCost(n: ListNode, name: RegExp, value: number, fallback?: { name: string; typeId: string }): void {
+  const costs = kids(n, "costs");
+  const c = costs.find((x) => is(name, x.a.name));
+  if (c) c.a.value = String(value);
+  else if (fallback) setKids(n, "costs", [...costs, { a: { ...fallback, value: String(value) } }]);
+}
+
+/**
+ * Bring a unit's Crusade entries into line with its card. Entries New
+ * Recruit's list doesn't have can't be added (their ids are unknown),
+ * so those stay in the unit's notes only.
+ */
+function syncCrusade(n: ListNode, u: CrusadeCard, warlord: boolean): void {
+  const honours = new Set(u.battleHonours.map((h) => h.name.trim().toLowerCase()));
+  const scars = new Set(u.battleScars.map((s) => s.name.trim().toLowerCase()));
+  const tally = (name: string): number | undefined =>
+    /^experience points$/i.test(name) ? u.experiencePoints
+    : /^battles played$/i.test(name) ? u.battlesPlayed
+    : /^battles survived$/i.test(name) ? u.battlesSurvived
+    : /^enemy units destroyed$/i.test(name) ? u.enemiesDestroyed
+    : undefined;
+
+  const next: ListNode[] = [];
+  for (const c of kids(n, "selections")) {
+    if (isWarlordEntry(c) && !warlord) continue;
+    if (!isCrusade(c)) {
+      syncCrusade(c, u, warlord);
+      next.push(c);
+      continue;
+    }
+    const name = (c.a.name ?? "").trim();
+    const path = (c.a.group ?? "").toLowerCase();
+    const t = tally(name);
+    if (t !== undefined) {
+      if (t <= 0) continue;
+      const before = Math.max(1, Number(c.a.number) || 1);
+      c.a.number = String(t);
+      // Costs such as "Crusade: Experience" count per entry taken.
+      for (const cost of kids(c, "costs")) {
+        const v = Number(cost.a.value) || 0;
+        if (v) cost.a.value = String((v / before) * t);
+      }
+    } else if (path.includes("battle scars")) {
+      if (!scars.has(name.toLowerCase())) continue;
+    } else if (path.includes("battle honours")) {
+      if (!honours.has(name.toLowerCase())) continue;
+    }
+    next.push(c);
+  }
+  setKids(n, "selections", next);
+}
+
+const RANK_SUFFIX = /\s*\((battle-ready|blooded|battle-hardened|heroic|legendary)\)\s*$/i;
+
+function unitSelection(u: CrusadeCard, entry: ListNode): ListNode {
+  const n = clone(entry);
+  const listName = n.a.name ?? u.datasheetName;
+  if (RANK_SUFFIX.test(listName)) n.a.name = `${withoutRank(listName)} (${u.rank})`;
+  if (u.name.trim() && u.name.trim() !== withoutRank(listName).trim()) n.a.customName = u.name;
+  else delete n.a.customName;
+  n.a.customNotes = crusadeNotes(u);
+  syncCrusade(n, u, isWarlord(u));
+  const diff = u.pointsCost - points(n);
+  if (diff !== 0) {
+    const own = kids(n, "costs").filter(isPts).reduce((s, c) => s + (Number(c.a.value) || 0), 0);
+    setCost(n, /^(pts|points)$/i, Math.max(0, own + diff), { name: "pts", typeId: PTS_TYPE_ID });
+  }
+  return n;
+}
+
+/** Every selection id in a tree. */
+function ids(n: ListNode, out = new Set<string>()): Set<string> {
+  if (n.a.id) out.add(n.a.id);
+  for (const list of Object.values(n.k ?? {})) for (const c of list) ids(c, out);
+  return out;
+}
+
+/** Drop links to units that aren't in the file (a leader whose unit was removed). */
+function pruneAssociations(n: ListNode, present: Set<string>): void {
+  if (n.k?.associations) setKids(n, "associations", n.k.associations.filter((x) => present.has(x.a.to ?? "")));
+  if (n.k?.incomingAssociations) {
+    setKids(n, "incomingAssociations", n.k.incomingAssociations.filter((x) => present.has(x.a.from ?? "")));
+  }
+  for (const c of kids(n, "selections")) pruneAssociations(c, present);
+  for (const f of kids(n, "forces")) pruneAssociations(f, present);
+}
+
+function freshId(): string {
+  return Math.random().toString(36).slice(2, 9);
+}
+
+export interface RosExport {
+  /** The .ros file. */
+  xml: string;
+  /** Units with no New Recruit ids, left out of the file. */
+  left: CrusadeCard[];
+}
+
+/**
+ * The force as a New Recruit list file, or null when the force was
+ * never imported from New Recruit (so has no ids to export with).
+ */
+export function rosterToRos(roster: PlayerRoster): RosExport | null {
+  const source = roster.listSource;
+  if (!source || kids(source, "forces").length === 0) return null;
+  const root = clone(source);
+  const withEntry = roster.units.filter((u) => u.listEntry);
+  const left = roster.units.filter((u) => !u.listEntry);
+  if (withEntry.length === 0) return null;
+
+  const byListId = new Map<string, CrusadeCard[]>();
+  for (const u of withEntry) {
+    const id = u.listEntry!.a.id ?? "";
+    byListId.set(id, [...(byListId.get(id) ?? []), u]);
+  }
+  const used = new Set<string>();
+  const placed = new Set<CrusadeCard>();
+  const emit = (u: CrusadeCard): ListNode => {
+    placed.add(u);
+    const n = unitSelection(u, u.listEntry!);
+    // The same list unit imported twice: give the copy its own id.
+    if (n.a.id && used.has(n.a.id)) n.a.id = freshId();
+    if (n.a.id) used.add(n.a.id);
+    return n;
+  };
+
+  const forces = kids(root, "forces");
+  forces.forEach((f) => {
+    const out: ListNode[] = [];
+    for (const s of kids(f, "selections")) {
+      if (s.unit !== undefined) {
+        for (const u of byListId.get(s.unit) ?? []) if (!placed.has(u)) out.push(emit(u));
+        continue;
+      }
+      // The Order of Battle follows the force.
+      if (is(/^order of battle$/i, s.a.name)) {
+        for (const c of kids(s, "selections")) {
+          if (is(/^supply limit$/i, c.a.name)) c.a.number = String(roster.supplyLimit);
+          if (is(/^requisition points$/i, c.a.name)) c.a.number = String(roster.requisitionPoints);
+        }
+      }
+      out.push(s);
+    }
+    setKids(f, "selections", out);
+  });
+  // Units from a later import of another list go in the first force.
+  const rest = withEntry.filter((u) => !placed.has(u)).map(emit);
+  if (rest.length) setKids(forces[0], "selections", [...kids(forces[0], "selections"), ...rest]);
+
+  pruneAssociations(root, ids(root));
+  const total = [...placed].reduce((s, u) => s + u.pointsCost, 0);
+  setCost(root, /^(pts|points)$/i, total, { name: "pts", typeId: PTS_TYPE_ID });
+
+  const xml = listNodeToXml(
+    { ...root, a: { ...root.a, xmlns: "http://www.battlescribe.net/schema/rosterSchema" } },
+    "roster",
+  );
+  return { xml: `<?xml version="1.0" encoding="UTF-8" standalone="yes"?>\n${xml}\n`, left };
 }
 
 /** Pretty-printed JSON of the full roster, doubles as a user backup. */

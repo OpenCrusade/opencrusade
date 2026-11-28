@@ -31,7 +31,7 @@ const commander: ImportedUnit = {
 describe("importing a list with crusade progress", () => {
   it("puts the progress on new cards and the Order of Battle on an empty force", async () => {
     const roster = await createRoster({ name: "Blue Host", factionName: "Blue Force" }, player);
-    const after = await addUnits(roster.id, [commander], { supplyLimit: 1250, requisitionPoints: 4 });
+    const after = await addUnits(roster.id, [commander], { orderOfBattle: { supplyLimit: 1250, requisitionPoints: 4 } });
     expect(after.supplyLimit).toBe(1250);
     expect(after.requisitionPoints).toBe(4);
     const card = after.units[0];

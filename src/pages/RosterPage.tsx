@@ -630,12 +630,26 @@ export function RosterPage() {
               )}
               <button
                 type="button"
-                onClick={() =>
-                  downloadFile(`${exportStem(roster)}.ros`, "application/xml", rosterToRos(roster))
-                }
+                onClick={() => {
+                  const out = rosterToRos(roster);
+                  if (!out) {
+                    setImportMessage(
+                      isOwner
+                        ? "New Recruit can only open a force that came from a New Recruit list. Import your list from New Recruit (Import a list, then Update matching units), then export again."
+                        : "New Recruit can only open a force that came from a New Recruit list. The owner needs to import their list from New Recruit first.",
+                    );
+                    return;
+                  }
+                  downloadFile(`${exportStem(roster)}.ros`, "application/xml", out.xml);
+                  setImportMessage(
+                    out.left.length
+                      ? `Downloaded. Left out, as they weren't in the New Recruit list: ${out.left.map((u) => u.name).join(", ")}.`
+                      : "Downloaded.",
+                  );
+                }}
                 className="btn btn-sm"
               >
-                .ros file
+                New Recruit file
               </button>
               <button
                 type="button"
@@ -679,13 +693,14 @@ export function RosterPage() {
             await addUnits.mutateAsync({
               units: importList.units,
               orderOfBattle: importList.orderOfBattle,
+              listSource: importList.listSource,
             });
             setImportMessage(`Added ${importList.units.length} units.`);
             setImportList(null);
           }}
           onUpdate={async () => {
             const plan = planImport(roster.units, importList.units);
-            await updateFromList.mutateAsync(importList.units);
+            await updateFromList.mutateAsync(importList);
             setImportMessage(
               `Updated ${plan.updates.length} unit${plan.updates.length === 1 ? "" : "s"}, added ${plan.additions.length}.`,
             );

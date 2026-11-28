@@ -1,3 +1,4 @@
+import type { ListNode } from "@/lib/import/list-source";
 /**
  * Roster ops.
  *
@@ -413,6 +414,8 @@ export interface AddUnitInput {
   /** Crusade progress recorded in an imported list. */
   crusade?: ImportedProgress;
   isWarlord?: boolean;
+  /** The unit as its list has it (ids, no rules text), for export. */
+  listEntry?: ListNode;
 }
 
 /** Only `keep` stays Warlord; every other unit loses the flag. */
@@ -490,6 +493,7 @@ function newCard(input: AddUnitInput, now: string): CrusadeCard {
     id: uuid(),
     name: input.name,
     ...(input.sourceId ? { importId: input.sourceId } : {}),
+    ...(input.listEntry ? { listEntry: input.listEntry } : {}),
     datasheetName: input.datasheetName,
     pointsCost: input.pointsCost,
     modelCount: input.modelCount,
@@ -526,16 +530,18 @@ export async function addUnit(
 /**
  * Add several units in one save (roster import). A list imported into
  * a force with no units yet also brings its Order of Battle's supply
- * limit and requisition points.
+ * limit and requisition points. An imported list's shape is kept for
+ * exporting back to New Recruit.
  */
 export async function addUnits(
   rosterId: string,
   inputs: AddUnitInput[],
-  orderOfBattle?: ImportedOrderOfBattle,
+  list?: { orderOfBattle?: ImportedOrderOfBattle; listSource?: ListNode },
 ): Promise<PlayerRoster> {
+  const orderOfBattle = list?.orderOfBattle;
   return editRoster(rosterId, (roster) => {
     const now = new Date().toISOString();
-    let current = roster;
+    let current = list?.listSource ? { ...roster, listSource: list.listSource } : roster;
     if (orderOfBattle && current.units.length === 0) {
       current = {
         ...current,
@@ -569,6 +575,7 @@ export async function addUnits(
 export async function updateUnitsFromList(
   rosterId: string,
   incoming: ImportedUnit[],
+  listSource?: ListNode,
 ): Promise<PlayerRoster> {
   const { fileId, current } = await locate(rosterId);
   const now = new Date().toISOString();
@@ -587,6 +594,7 @@ export async function updateUnitsFromList(
         modelCount: list.modelCount,
         equipment: list.equipment,
         ...(list.sourceId ? { importId: list.sourceId } : {}),
+        ...(list.listEntry ? { listEntry: list.listEntry } : {}),
         // Progress tracked here is never overwritten; a unit with none
         // yet takes what the list records.
         ...(list.crusade && hasNoProgress(u) ? progressFields(list.crusade, u.isCharacter, now) : {}),
@@ -606,6 +614,7 @@ export async function updateUnitsFromList(
   if (units.length > 200) throw new Error("A roster holds at most 200 units.");
   const updated: PlayerRoster = {
     ...current,
+    ...(listSource ? { listSource } : {}),
     units,
     supplyUsed: units.reduce((s, u) => s + u.pointsCost, 0),
   };

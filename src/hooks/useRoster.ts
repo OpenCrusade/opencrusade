@@ -1,4 +1,5 @@
 import { useMemo } from "react";
+import type { ListNode } from "@/lib/import/list-source";
 import type { ImportedOrderOfBattle, ImportedUnit } from "@/lib/import/roster-import";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import {
@@ -141,7 +142,8 @@ export function useAddUnit(rosterId: string) {
 export function useUpdateUnitsFromList(rosterId: string) {
   const queryClient = useQueryClient();
   return useMutation({
-    mutationFn: (incoming: ImportedUnit[]) => updateUnitsFromList(rosterId, incoming),
+    mutationFn: (list: { units: ImportedUnit[]; listSource?: ListNode }) =>
+      updateUnitsFromList(rosterId, list.units, list.listSource),
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ["roster", rosterId] });
       queryClient.invalidateQueries({ queryKey: ["my-rosters"] });
@@ -154,11 +156,10 @@ export function useAddUnits(rosterId: string) {
   const queryClient = useQueryClient();
   return useMutation({
     mutationFn: (
-      inputs: AddUnitInput[] | { units: AddUnitInput[]; orderOfBattle?: ImportedOrderOfBattle },
-    ) =>
-      Array.isArray(inputs)
-        ? addUnits(rosterId, inputs)
-        : addUnits(rosterId, inputs.units, inputs.orderOfBattle),
+      inputs:
+        | AddUnitInput[]
+        | { units: AddUnitInput[]; orderOfBattle?: ImportedOrderOfBattle; listSource?: ListNode },
+    ) => (Array.isArray(inputs) ? addUnits(rosterId, inputs) : addUnits(rosterId, inputs.units, inputs)),
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ["roster", rosterId] });
       queryClient.invalidateQueries({ queryKey: ["my-rosters"] });
