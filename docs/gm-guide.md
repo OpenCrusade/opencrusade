@@ -266,6 +266,7 @@ You can read every player's force. To change one, you unlock it first. This is s
 
 While a force is unlocked you can:
 
+- set the force's faction and colour with **Edit faction** under **This force**;
 - add, edit and remove units;
 - change a unit's XP, honours, scars, notes and equipment;
 - change tracker values and set-up;

@@ -142,7 +142,7 @@ Under **This force**:
 
 ### Faction and colour
 
-Under **This force**, press **Edit faction** to change the faction name and pick a **Force colour**.
+Under **This force**, press **Edit faction** to change the faction name and pick a **Force colour**. The faction is the army the force belongs to, as in your list builder. The force's own name is its banner name, which you change with **Rename** on the crusade page. The roster page's heading shows the banner name, with the faction under it.
 
 ## Units
 

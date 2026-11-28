@@ -142,7 +142,15 @@ export function RosterPage() {
   const totalCP = rosterCrusadePoints(roster);
   const factionModule = resolveFactionModule(roster.factionName);
   const colour = forceColour(roster);
-  const name = roster.factionName || "Unnamed force";
+  // The force's name in its crusade (its banner), else the faction.
+  const mirror = (mirrors ?? []).find((m) => m.id === roster.id);
+  const banner = (mirror?.crusadeBanner || roster.attachedTo?.[0]?.crusadeBanner || "").trim();
+  const name = banner || roster.factionName || "Unnamed force";
+  const factionLine = !roster.factionName
+    ? "No faction set"
+    : roster.factionName !== name
+      ? roster.factionName
+      : "";
   const owner = crusadeName(crusade, roster.player);
 
   // Where this force stands in its crusade.
@@ -239,6 +247,7 @@ export function RosterPage() {
           <div className="flex flex-col gap-1.5 min-w-0">
             <h1 className="nameplate">{name}</h1>
             <div className="flex flex-wrap items-center gap-x-2.5 gap-y-1.5 text-[#D5DEE8] text-[13px]">
+              {factionLine && <span data-testid="force-faction">{factionLine}</span>}
               <span>
                 {row ? `${ordinal(position + 1)} of ${table.length} · ` : ""}
                 {isOwner
@@ -589,7 +598,7 @@ export function RosterPage() {
 
           <Card title="This force">
             <div className="flex flex-wrap gap-2">
-              {isOwner && (
+              {fix.canEdit && (
                 <button type="button" onClick={() => setEditingFaction(true)} className="btn btn-sm">
                   {roster.factionName ? "Edit faction" : "Set faction"}
                 </button>
@@ -1172,9 +1181,11 @@ function FactionDialog({
           autoFocus
           value={value}
           onChange={(e) => setValue(e.target.value)}
-          placeholder="e.g. The Ashen Host"
           className="field"
         />
+        <p className="m-0 mt-2 text-mute text-[13px]">
+          The army it belongs to, as in your list builder. The force's own name is its banner name.
+        </p>
         <div className="label-mono mt-5 mb-2">Force colour</div>
         <div role="group" aria-label="Force colour" className="flex flex-wrap gap-2">
           {FORCE_COLOURS.map((c) => (

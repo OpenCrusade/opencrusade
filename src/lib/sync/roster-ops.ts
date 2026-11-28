@@ -473,16 +473,13 @@ export async function setFaction(
   factionId?: string,
   colour?: string,
 ): Promise<PlayerRoster> {
-  const { fileId, current } = await locate(rosterId);
-  const updated: PlayerRoster = {
+  // The owner, or the GM correcting another player's force.
+  return editRoster(rosterId, (current) => ({
     ...current,
     factionName,
     ...(factionId ? { factionId } : {}),
     ...(colour ? { colour } : {}),
-  };
-  await persist(fileId, updated);
-  schedulePushMirrors(rosterId);
-  return updated;
+  }));
 }
 
 function newCard(input: AddUnitInput, now: string): CrusadeCard {
