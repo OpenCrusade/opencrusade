@@ -1,3 +1,4 @@
+import { WarlordBadge } from "./WarlordBadge";
 import { useState } from "react";
 import { Link } from "react-router-dom";
 import { Card, Seg } from "@/components/ui/kit";
@@ -265,14 +266,5 @@ function UnitRow({
         </div>
       )}
     </div>
-  );
-}
-
-/** Marks the force's Warlord in the Order of Battle. */
-function WarlordBadge() {
-  return (
-    <span className="chip flex-none bg-plate text-plate-ink font-semibold text-[11px]" data-testid="warlord-badge">
-      Warlord
-    </span>
   );
 }

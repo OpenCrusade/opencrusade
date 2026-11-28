@@ -1,5 +1,5 @@
 import { rosterCrusadePoints } from "./crusade-points";
-import type { AttachedRoster, InlineBattle, PlayerRoster } from "@/types";
+import type { AttachedRoster, Crusade, InlineBattle, PlayerRoster } from "@/types";
 
 /** Colours a player can pick for their force. The first is the default. */
 export const FORCE_COLOURS = [
@@ -20,6 +20,28 @@ type Named = Pick<PlayerRoster, "id" | "factionName"> & {
 
 export function forceName(r: Named): string {
   return r.crusadeBanner || r.factionName || "Unnamed force";
+}
+
+/**
+ * A player's name as they gave it when joining the crusade. A roster
+ * carries the name its owner had when they made it, which can differ,
+ * so screens about a crusade use this one. Display only: never save it
+ * into the roster, which may belong to several crusades.
+ */
+export function crusadeName(
+  crusade: Pick<Crusade, "players"> | undefined,
+  player: { googleId: string; displayName: string },
+): string {
+  const name = crusade?.players.find((p) => p.user.googleId === player.googleId)?.user.displayName;
+  return name?.trim() || player.displayName;
+}
+
+/** Forces with their owners named as in the crusade (see crusadeName). */
+export function namedInCrusade(crusade: Pick<Crusade, "players">, forces: AttachedRoster[]): AttachedRoster[] {
+  return forces.map((f) => {
+    const displayName = crusadeName(crusade, f.player);
+    return displayName === f.player.displayName ? f : { ...f, player: { ...f.player, displayName } };
+  });
 }
 
 /** A force's colour: the one its owner chose, else a stable pick. */

@@ -1,3 +1,4 @@
+import { useMemo } from "react";
 import type { ImportedOrderOfBattle, ImportedUnit } from "@/lib/import/roster-import";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import {
@@ -22,6 +23,7 @@ import {
   type CreateRosterInput,
 } from "@/lib/sync/roster-ops";
 import { useCrusade, POLL_MS } from "./useCrusade";
+import { namedInCrusade } from "@/lib/utils/stats";
 import type { AttachedRoster, PlayerRoster } from "@/types";
 
 /**
@@ -324,6 +326,9 @@ export function useCrusadeMirrors(
   crusadeId: string | undefined,
 ): { data: AttachedRoster[]; isLoading: boolean } {
   const { data: crusade, isLoading } = useCrusade(crusadeId);
-  const data = crusade ? listAttachedRosters(crusade) : [];
+  const data = useMemo(
+    () => (crusade ? namedInCrusade(crusade, listAttachedRosters(crusade)) : []),
+    [crusade],
+  );
   return { data, isLoading };
 }
