@@ -114,7 +114,7 @@ The app reads these files:
 - `.rosz`
 - JSON (a `.json` export)
 
-In the **Build a new force** dialog, press **Choose a list file** and pick the file. The app shows how many units and points it found. Unit names, points, model counts and wargear come across. No rules are read or kept.
+In the **Build a new force** dialog, press **Choose a list file** and pick the file. The app shows how many units and points it found. Unit names, points, model counts, wargear and each unit's enhancement come across. No rules are read or kept.
 
 If you track your crusade in New Recruit, its progress comes across too:
 
@@ -129,7 +129,7 @@ You can also import later:
 3. If your force already has units, the app shows what the list would do: three groups headed **Would update**, **Would add as new** and **Not in the list, left as they are**.
 4. Press **Update my units** to update the matches and add the rest. Or press **Add all … as new**.
 
-Updating changes points, models, datasheet and wargear. It keeps XP, rank, honours, scars and battle history; a unit that has none of those yet takes whatever the list records. An import never removes a unit.
+Updating changes points, models, datasheet, wargear and enhancement. It keeps XP, rank, honours, scars and battle history; a unit that has none of those yet takes whatever the list records. An import never removes a unit.
 
 Units are matched by name and datasheet. Give your units names in your list builder and they will match next time.
 
@@ -137,7 +137,7 @@ Units are matched by name and datasheet. Give your units names in your list buil
 
 Under **This force**:
 
-- **New Recruit file** downloads your force as a `.ros` list to import into New Recruit. It is built from the New Recruit list you imported, brought up to date: units you removed are left out, and names, points, ranks, the Warlord, XP, battle tallies, supply limit and requisition points follow your force. Honours and scars you removed are dropped. Each unit's notes carry its crusade summary, which also covers what New Recruit's own entries can't (new honours and scars, wargear changed here).
+- **New Recruit file** downloads your force as a `.ros` list to import into New Recruit. It is built from the New Recruit list you imported, brought up to date: units you removed are left out, and names, points, ranks, the Warlord, XP, battle tallies, supply limit and requisition points follow your force. Honours, scars and enhancements you removed are dropped. Each unit's notes carry its crusade summary, which also covers what New Recruit's own entries can't (new honours, scars and enhancements, wargear changed here).
 
   New Recruit needs its own IDs for every unit, so only units that came from a New Recruit list can go in the file. Units you added by hand are left out, and the app tells you which. A force built entirely by hand can't be exported this way. To fix a force imported before this existed, import your list again with **Update my units**.
 - **JSON backup** downloads a backup. You can import it again with **Import a list**.
@@ -172,9 +172,11 @@ Press the arrow at the end of a row for a summary. From there:
 
 ### Edit a unit
 
-On the unit's page, press **Edit unit details** to change its name, datasheet, models, points, whether it is a Character, or whether it is the Warlord. XP, honours, scars and battle tallies stay as they are.
+On the unit's page, press **Edit unit details** to change its name, datasheet, models, points, whether it is a Character, whether it is the Warlord, or its enhancement. XP, honours, scars and battle tallies stay as they are.
 
 Your Warlord has a **Warlord** badge in the Order of Battle. A force has one Warlord, so ticking it on one unit takes it off the others. An imported list's Warlord is marked for you.
+
+A unit's **enhancement** is its own field, shown on the unit's page and next to its datasheet in the Order of Battle. It comes across from a New Recruit list; units imported before this was added pick theirs out of their wargear by themselves.
 
 The unit page also has **Notes** (saved as you type), **Equipment** (type an item and press **+ Add**) and **History**.
 

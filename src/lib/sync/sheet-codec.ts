@@ -39,7 +39,8 @@ import type {
   InlineBattle,
 } from "@/types";
 import type { Cell, Row } from "@/lib/google/sheets";
-import { isWarlord, wargearOnly } from "@/lib/utils/warlord";
+import { isWarlord } from "@/lib/utils/warlord";
+import { enhancementOf, gearOf } from "@/lib/utils/enhancement";
 
 export const OVERVIEW_TAB_ID = 1;
 export const GM_TAB_ID = 2;
@@ -609,6 +610,8 @@ function row(c: {
 function unitSummary(u: CrusadeCard): string {
   const parts: string[] = [];
   if (isWarlord(u)) parts.push("Warlord");
+  const enh = enhancementOf(u);
+  if (enh) parts.push(`Enhancement: ${enh}`);
   const list = (label: string, xs: { name: string }[]) => {
     if (xs.length) parts.push(`${label}: ${xs.map((x) => x.name).join(", ")}`);
   };
@@ -616,7 +619,7 @@ function unitSummary(u: CrusadeCard): string {
   list("Scars", u.battleScars);
   list("Blessings", u.blessings);
   list("Burdens", u.burdens);
-  const gear = wargearOnly(u.equipment);
+  const gear = gearOf(u);
   if (gear.length) parts.push(`Wargear: ${gear.join(", ")}`);
   if (u.notes.trim()) parts.push(`Notes: ${u.notes.trim()}`);
   return parts.join(" · ").slice(0, 2000);

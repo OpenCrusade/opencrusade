@@ -46,6 +46,7 @@ import { playerRosterSchema } from "@/lib/schemas/roster";
 import { getRankForXP, reachesTopRanks } from "@/lib/utils/xp";
 import { honourCap } from "@/lib/utils/crusade-points";
 import { isWarlord, wargearOnly } from "@/lib/utils/warlord";
+import { enhancementOf, withoutEnhancement } from "@/lib/utils/enhancement";
 import { validateRelicTier } from "@/lib/utils/validation";
 import {
   CORE_REQUISITIONS,
@@ -414,6 +415,7 @@ export interface AddUnitInput {
   /** Crusade progress recorded in an imported list. */
   crusade?: ImportedProgress;
   isWarlord?: boolean;
+  enhancement?: string;
   /** The unit as its list has it (ids, no rules text), for export. */
   listEntry?: ListNode;
 }
@@ -505,6 +507,7 @@ function newCard(input: AddUnitInput, now: string): CrusadeCard {
     blessings: [],
     burdens: [],
     equipment: input.equipment ?? [],
+    ...(input.enhancement?.trim() ? { enhancement: input.enhancement.trim().slice(0, 200) } : {}),
     notes: input.notes ?? "",
     isCharacter: input.isCharacter,
     ...(input.isWarlord ? { isWarlord: true } : {}),
@@ -590,6 +593,8 @@ export async function updateUnitsFromList(
         pointsCost: list.pointsCost,
         modelCount: list.modelCount,
         equipment: list.equipment,
+        // The list says what the unit takes now, including none.
+        enhancement: list.enhancement ?? "",
         ...(list.sourceId ? { importId: list.sourceId } : {}),
         ...(list.listEntry ? { listEntry: list.listEntry } : {}),
         // Progress tracked here is never overwritten; a unit with none
@@ -794,6 +799,8 @@ export interface UnitBasics {
   modelCount: number;
   isCharacter: boolean;
   isWarlord?: boolean;
+  /** Empty removes it. Left out, it stays as it is. */
+  enhancement?: string;
 }
 
 /** Change what a unit is: its name, datasheet, size and points. */
@@ -812,6 +819,13 @@ export async function updateUnitBasics(
       pointsCost: Math.max(0, Math.round(basics.pointsCost)),
       modelCount: Math.max(0, Math.round(basics.modelCount)),
       isCharacter: basics.isCharacter,
+      ...(basics.enhancement !== undefined
+        ? {
+            enhancement: basics.enhancement.trim().slice(0, 200),
+            // An older unit kept it in its wargear: take it out of there.
+            equipment: withoutEnhancement(u),
+          }
+        : {}),
       // Characters and other units rank up on different limits.
       rank: getRankForXP(
         u.experiencePoints,
@@ -1201,7 +1215,9 @@ export async function updateEquipment(
   equipment: string[],
 ): Promise<PlayerRoster> {
   return editRoster(rosterId, (current) => {
-    const updated = mapUnit(current, unitId, (u) => ({ ...u, equipment }));
+    // The wargear editor leaves an older unit's enhancement out of the
+    // list; keep it as the unit's own field so it isn't lost.
+    const updated = mapUnit(current, unitId, (u) => ({ ...u, equipment, enhancement: enhancementOf(u) ?? "" }));
     return updated;
   });
 }

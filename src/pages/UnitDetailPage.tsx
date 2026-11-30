@@ -22,7 +22,8 @@ import {
 } from "@/hooks/useUnit";
 import type { UnitBasics } from "@/lib/sync/roster-ops";
 import { honourTally, unitCrusadePoints } from "@/lib/utils/crusade-points";
-import { isWarlord, wargearOnly } from "@/lib/utils/warlord";
+import { isWarlord } from "@/lib/utils/warlord";
+import { enhancementOf, gearOf } from "@/lib/utils/enhancement";
 import type { BattleHonour, BattleScar, CrusadeCard, Rank } from "@/types";
 
 
@@ -393,10 +394,32 @@ export function UnitDetailPage() {
               </Section>
             )}
 
+            {/* Enhancement: characters, or any unit that has one */}
+            {(unit.isCharacter || enhancementOf(unit)) && (
+              <Section
+                title="Enhancement"
+                action={
+                  canEdit && (
+                    <button type="button" className="btn btn-sm" onClick={() => setShowBasics(true)}>
+                      {enhancementOf(unit) ? "Change" : "Add"}
+                    </button>
+                  )
+                }
+              >
+                {enhancementOf(unit) ? (
+                  <p className="m-0 font-display text-lg leading-tight" data-testid="unit-enhancement">
+                    {enhancementOf(unit)}
+                  </p>
+                ) : (
+                  <p className="m-0 text-mute italic">No enhancement.</p>
+                )}
+              </Section>
+            )}
+
             {/* Equipment / wargear */}
-            <Section title="Equipment" meta={String(wargearOnly(unit.equipment).length)}>
+            <Section title="Equipment" meta={String(gearOf(unit).length)}>
               <EquipmentEditor
-                items={wargearOnly(unit.equipment)}
+                items={gearOf(unit)}
                 canEdit={canEdit}
                 isSaving={updateEquipment.isPending}
                 // An older import keeps the Warlord in the wargear list;
@@ -957,6 +980,7 @@ function BasicsDialog({
   const [points, setPoints] = useState(String(unit.pointsCost));
   const [isCharacter, setIsCharacter] = useState(unit.isCharacter);
   const [warlord, setWarlord] = useState(isWarlord(unit));
+  const [enhancement, setEnhancement] = useState(enhancementOf(unit) ?? "");
   const [submitting, setSubmitting] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const whole = (v: string) => /^\d+$/.test(v.trim());
@@ -978,6 +1002,7 @@ function BasicsDialog({
               pointsCost: Number(points),
               isCharacter,
               isWarlord: warlord,
+              enhancement: enhancement.trim(),
             });
           } catch (err) {
             setError(err instanceof Error ? err.message : String(err));
@@ -1007,6 +1032,18 @@ function BasicsDialog({
         <label className="flex items-center gap-3 cursor-pointer">
           <input type="checkbox" checked={isCharacter} onChange={(e) => setIsCharacter(e.target.checked)} className="accent-accent w-4 h-4" />
           <span>This unit is a Character</span>
+        </label>
+        <label className="grid gap-2">
+          <span className="label-mono">Enhancement</span>
+          <input
+            type="text"
+            value={enhancement}
+            onChange={(e) => setEnhancement(e.target.value)}
+            className="field"
+            maxLength={200}
+            placeholder="None"
+          />
+          <span className="text-[13px] text-mute">The name only. Leave it empty if the unit has none.</span>
         </label>
         <label className="flex items-center gap-3 cursor-pointer">
           <input type="checkbox" checked={warlord} onChange={(e) => setWarlord(e.target.checked)} className="accent-accent w-4 h-4" />

@@ -44,6 +44,7 @@ const LIST = `<?xml version="1.0" encoding="UTF-8" standalone="yes"?>
             <selection id="w0" name="Warlord" entryId="d-cmd::wl" number="1" type="upgrade" from="entry">
               <categories><category entryId="k-wl" name="Warlord" primary="false"/></categories>
             </selection>
+            <selection id="e1" name="Bright Seal" entryId="d-cmd::bs" number="1" type="upgrade" from="group" group="Enhancements"/>
             <selection id="w1" name="Long Rifle" entryId="d-cmd::lr" number="1" type="upgrade" from="group" group="Wargear">
               <profiles><profile id="p2" name="Long Rifle" typeName="Ranged Weapons"/></profiles>
             </selection>
@@ -147,6 +148,22 @@ describe("exporting a force back to New Recruit", () => {
       ?.firstElementChild?.getAttribute("value")).toBe("185");
     expect(sel(doc, "ob2")?.getAttribute("number")).toBe("1250");
     expect(sel(doc, "ob3")?.getAttribute("number")).toBe("2");
+  });
+
+  it("keeps the enhancement as its own field, and drops it from the list when removed", async () => {
+    let r = await imported();
+    const cmd = r.units[0];
+    expect(cmd.enhancement).toBe("Bright Seal");
+    expect(cmd.equipment).toEqual(["Long Rifle"]);
+    expect(sel(parse(rosterToRos(r)!.xml), "e1")).toBeDefined();
+    r = await updateUnitBasics(r.id, cmd.id, {
+      name: cmd.name, datasheetName: cmd.datasheetName, pointsCost: cmd.pointsCost,
+      modelCount: cmd.modelCount, isCharacter: true, enhancement: "",
+    });
+    expect(r.units[0].enhancement).toBe("");
+    const out = rosterToRos(r)!.xml;
+    expect(sel(parse(out), "e1")).toBeUndefined();
+    expect(sel(parse(out), "w1")).toBeDefined();
   });
 
   it("leaves out units added by hand, and can't export a force with no list", async () => {
