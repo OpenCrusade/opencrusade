@@ -420,6 +420,9 @@ export interface AddUnitInput {
   listEntry?: ListNode;
 }
 
+const sameName = (a: string, b: string | undefined) =>
+  !!b && a.trim().toLowerCase() === b.trim().toLowerCase();
+
 /** Only `keep` stays Warlord; every other unit loses the flag. */
 function oneWarlord(units: CrusadeCard[], keep: string): CrusadeCard[] {
   return units.map((u) =>
@@ -822,8 +825,12 @@ export async function updateUnitBasics(
       ...(basics.enhancement !== undefined
         ? {
             enhancement: basics.enhancement.trim().slice(0, 200),
-            // An older unit kept it in its wargear: take it out of there.
-            equipment: withoutEnhancement(u),
+            // An older unit kept it in its wargear: take it out of there,
+            // whether the app could tell which item it was or the player
+            // has just typed its name.
+            equipment: withoutEnhancement({ ...u, enhancement: basics.enhancement }).filter(
+              (e) => !sameName(e, u.enhancement),
+            ),
           }
         : {}),
       // Characters and other units rank up on different limits.
