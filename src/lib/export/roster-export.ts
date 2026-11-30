@@ -20,6 +20,7 @@
 import { kids, listNodeToXml, type ListNode } from "@/lib/import/list-source";
 import { withoutRank } from "@/lib/import/roster-import";
 import { isWarlord } from "@/lib/utils/warlord";
+import { enhancementOf, gearOf, isEnhancementGroup } from "@/lib/utils/enhancement";
 import type { CrusadeCard, PlayerRoster } from "@/types";
 
 const PTS_TYPE_ID = "51b2-306e-1021-d207";
@@ -36,8 +37,11 @@ function crusadeNotes(u: CrusadeCard): string {
   if (u.battleScars.length > 0) {
     parts.push(`Scars: ${u.battleScars.map((s) => s.name).join(", ")}`);
   }
-  if (u.equipment.length > 0) {
-    parts.push(`Equipment: ${u.equipment.join(", ")}`);
+  const enh = enhancementOf(u);
+  if (enh) parts.push(`Enhancement: ${enh}`);
+  const gear = gearOf(u);
+  if (gear.length > 0) {
+    parts.push(`Equipment: ${gear.join(", ")}`);
   }
   return parts.join(" · ");
 }
@@ -114,6 +118,19 @@ function syncCrusade(n: ListNode, u: CrusadeCard, warlord: boolean): void {
 
 const RANK_SUFFIX = /\s*\((battle-ready|blooded|battle-hardened|heroic|legendary)\)\s*$/i;
 
+/**
+ * Drop an enhancement the card no longer has. A new one can't be added
+ * (its id is unknown), so it stays in the unit's notes only.
+ */
+function syncEnhancement(n: ListNode, keep: string | undefined): void {
+  const want = keep?.trim().toLowerCase();
+  const next = kids(n, "selections").filter(
+    (c) => !isEnhancementGroup(c.a.group) || (c.a.name ?? "").trim().toLowerCase() === want,
+  );
+  for (const c of next) syncEnhancement(c, keep);
+  setKids(n, "selections", next);
+}
+
 function unitSelection(u: CrusadeCard, entry: ListNode): ListNode {
   const n = clone(entry);
   const listName = n.a.name ?? u.datasheetName;
@@ -122,6 +139,7 @@ function unitSelection(u: CrusadeCard, entry: ListNode): ListNode {
   else delete n.a.customName;
   n.a.customNotes = crusadeNotes(u);
   syncCrusade(n, u, isWarlord(u));
+  syncEnhancement(n, enhancementOf(u));
   const diff = u.pointsCost - points(n);
   if (diff !== 0) {
     const own = kids(n, "costs").filter(isPts).reduce((s, c) => s + (Number(c.a.value) || 0), 0);

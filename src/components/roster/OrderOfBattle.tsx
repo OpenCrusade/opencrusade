@@ -1,4 +1,5 @@
 import { WarlordBadge } from "./WarlordBadge";
+import { enhancementOf } from "@/lib/utils/enhancement";
 import { useState } from "react";
 import { Link } from "react-router-dom";
 import { Card, Seg } from "@/components/ui/kit";
@@ -140,7 +141,8 @@ function UnitRow({
           </span>
           <span className="text-xs text-mute truncate">
             {unit.datasheetName}
-            {unit.isCharacter ? " · Character" : ""} · {unit.pointsCost} pts
+            {unit.isCharacter ? " · Character" : ""}
+            {enhancementOf(unit) ? ` · ${enhancementOf(unit)}` : ""} · {unit.pointsCost} pts
           </span>
         </span>
         <span className="flex flex-col gap-[5px]">

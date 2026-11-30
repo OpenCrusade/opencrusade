@@ -8,7 +8,8 @@
  * plus this app's own "JSON backup" of a roster.
  *
  * Only what a crusade card needs is taken: each unit's name, points,
- * model count, whether it is a Character, and its wargear names. When
+ * model count, whether it is a Character, its wargear names and its
+ * enhancement's name. When
  * the list carries crusade progress (New Recruit's Crusade entries),
  * that is read too: XP, battle tallies, Crusade Points, and the names
  * of battle honours and scars, plus the Order of Battle's supply limit
@@ -17,6 +18,7 @@
  * The list's ids and structure (no rules text) are kept as well, so the
  * force can be exported back to New Recruit (see list-source.ts).
  */
+import { isEnhancementGroup } from "@/lib/utils/enhancement";
 import { kids, listNodeFromJson, listNodeFromXml, type ListNode } from "./list-source";
 
 export interface ImportedUnit {
@@ -34,6 +36,8 @@ export interface ImportedUnit {
   crusade?: ImportedProgress;
   /** The list makes this unit the Warlord. */
   isWarlord?: boolean;
+  /** The enhancement the list gives this unit, by name. */
+  enhancement?: string;
   /** The unit as the list has it (ids, no rules text), for export. */
   listEntry?: ListNode;
 }
@@ -166,9 +170,22 @@ function hasWarlord(n: Node): boolean {
   return n.selections.some((c) => (isWarlordEntry(c) && !isCrusadeEntry(c)) || (!isCrusadeEntry(c) && hasWarlord(c)));
 }
 
+/** An enhancement, picked from the list's "Enhancements" group. */
+const isEnhancement = (n: Node) => isEnhancementGroup(n.group);
+
+function enhancement(n: Node): string | undefined {
+  for (const c of n.selections) {
+    if (isCrusadeEntry(c)) continue;
+    if (isEnhancement(c) && c.name.trim()) return c.name.trim().slice(0, 200);
+    const deeper = enhancement(c);
+    if (deeper) return deeper;
+  }
+  return undefined;
+}
+
 function wargear(n: Node, out: Map<string, number>): void {
   for (const c of n.selections) {
-    if (isCrusadeEntry(c) || isWarlordEntry(c)) continue;
+    if (isCrusadeEntry(c) || isWarlordEntry(c) || isEnhancement(c)) continue;
     if (c.type === "upgrade" && c.selections.length === 0 && c.name) {
       out.set(c.name, (out.get(c.name) ?? 0) + Math.max(1, c.number));
     }
@@ -251,12 +268,14 @@ function toUnit(n: Node): ImportedUnit {
   wargear(n, gear);
   const crusade = progress(n);
   const datasheet = withoutRank(n.name);
+  const enh = enhancement(n);
   return {
     name: (n.customName || datasheet).slice(0, 200),
     ...(n.id ? { sourceId: n.id.slice(0, 200) } : {}),
     ...(n.customName ? { named: true } : {}),
     ...(crusade ? { crusade } : {}),
     ...(hasWarlord(n) ? { isWarlord: true } : {}),
+    ...(enh ? { enhancement: enh } : {}),
     datasheetName: datasheet.slice(0, 200),
     pointsCost: Math.max(0, Math.round(points(n))),
     modelCount: Math.max(1, models(n)),

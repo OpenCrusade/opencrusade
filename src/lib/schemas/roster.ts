@@ -103,6 +103,9 @@ export const crusadeCardSchema = z.object({
   blessings: z.array(blessingOrBurdenSchema).max(20),
   burdens: z.array(blessingOrBurdenSchema).max(20),
   equipment: z.array(z.string().max(500)).max(50),
+  /** The enhancement the unit takes, by name. An empty string means the
+   *  player removed it; absent on units from before the field existed. */
+  enhancement: z.string().max(200).optional(),
   notes: z.string().max(10000).default(""),
   isCharacter: z.boolean(),
   /** The force's Warlord. At most one unit per force. */
