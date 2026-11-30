@@ -166,6 +166,20 @@ describe("exporting a force back to New Recruit", () => {
     expect(sel(parse(out), "w1")).toBeDefined();
   });
 
+  it("moves a typed enhancement out of an older unit's wargear", async () => {
+    const roster = await createRoster({ name: "Old Force", factionName: "Blue Force" }, player);
+    let r = await addUnits(roster.id, [
+      { name: "Lord", datasheetName: "Lord", pointsCost: 120, modelCount: 1, isCharacter: true, equipment: ["Bright Seal", "Long Rifle"] },
+    ]);
+    const lord = r.units[0];
+    r = await updateUnitBasics(r.id, lord.id, {
+      name: lord.name, datasheetName: lord.datasheetName, pointsCost: 120,
+      modelCount: 1, isCharacter: true, enhancement: "bright seal",
+    });
+    expect(r.units[0].enhancement).toBe("bright seal");
+    expect(r.units[0].equipment).toEqual(["Long Rifle"]);
+  });
+
   it("leaves out units added by hand, and can't export a force with no list", async () => {
     const r = await imported();
     const after = await addUnits(r.id, [

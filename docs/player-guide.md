@@ -176,7 +176,7 @@ On the unit's page, press **Edit unit details** to change its name, datasheet, m
 
 Your Warlord has a **Warlord** badge in the Order of Battle. A force has one Warlord, so ticking it on one unit takes it off the others. An imported list's Warlord is marked for you.
 
-A unit's **enhancement** is its own field, shown on the unit's page and next to its datasheet in the Order of Battle. It comes across from a New Recruit list; units imported before this was added pick theirs out of their wargear by themselves.
+A unit's **enhancement** is its own field, shown on the unit's page and next to its datasheet in the Order of Battle. It comes across from a New Recruit list; a unit imported before this was added may still show it as wargear. Import the list again to move it across, or type its name in **Edit unit details**, which takes it out of the wargear.
 
 The unit page also has **Notes** (saved as you type), **Equipment** (type an item and press **+ Add**) and **History**.
 
