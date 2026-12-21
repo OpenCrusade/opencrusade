@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { openPlannedFor, playedAs, plannedLabel } from "@/lib/utils/planned";
+import { forcesByPlayer, openPlannedFor, playedAs, plannedLabel } from "@/lib/utils/planned";
 import type { Crusade, InlineBattle } from "@/types";
 
 const player = (googleId: string, role: "gm" | "player" = "player") =>
@@ -57,5 +57,18 @@ describe("planned battles", () => {
   it("labels sides", () => {
     const p = crusade([]).phases[0].planned![1];
     expect(plannedLabel(p, (id) => id.toUpperCase())).toBe("A and C v B");
+  });
+
+  it("names each player's force after them", () => {
+    const p = crusade([]).phases[0].planned![1];
+    const forces = forcesByPlayer({
+      attachedRosters: [
+        { player: { googleId: "a" }, crusadeBanner: "Red Host", factionName: "Reds" },
+        { player: { googleId: "b" }, crusadeBanner: "", factionName: "Blues" },
+      ],
+    } as unknown as Crusade);
+    expect(plannedLabel(p, (id) => id.toUpperCase(), (id) => forces.get(id))).toBe(
+      "A (Red Host) and C v B (Blues)",
+    );
   });
 });

@@ -7,7 +7,7 @@ import { useAuth } from "@/hooks/useAuth";
 import { useCreateBattle } from "@/hooks/useBattle";
 import { useCrusade } from "@/hooks/useCrusade";
 import { useCrusadeMirrors } from "@/hooks/useRoster";
-import { openPlannedFor, plannedLabel, plannedPlayers } from "@/lib/utils/planned";
+import { forcesByPlayer, openPlannedFor, plannedLabel, plannedPlayers } from "@/lib/utils/planned";
 import type { InlineBattle } from "@/types";
 
 /** Every battle in the crusade, newest first. /crusades/:id/battles */
@@ -29,6 +29,9 @@ export function BattlesPage() {
   const attached = mirrors ?? [];
   const me = user?.googleId;
   const isGm = crusade.players.find((p) => p.role === "gm")?.user.googleId === me;
+  const nameOf = (id: string) =>
+    crusade.players.find((p) => p.user.googleId === id)?.user.displayName ?? "A former player";
+  const forces = forcesByPlayer(crusade);
   const canLog =
     attached.length >= 2 && (isGm || crusade.settings.allowPlayerBattleCreation !== false);
   const showNew = params.get("new") === "1" && canLog;
@@ -122,7 +125,7 @@ export function BattlesPage() {
           missionOptions={crusade.packContent?.missions ?? []}
           planned={openPlannedFor(crusade, me, isGm).map(({ planned, phase }) => ({
             id: planned.id,
-            label: `${plannedLabel(planned, (id) => crusade.players.find((p) => p.user.googleId === id)?.user.displayName ?? "A former player")} (${phase.name})`,
+            label: `${plannedLabel(planned, nameOf, (id) => forces.get(id))}, ${phase.name}`,
             participantIds: plannedPlayers(planned),
             mission: planned.mission,
           }))}

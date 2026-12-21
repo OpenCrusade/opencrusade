@@ -1,3 +1,4 @@
+import { forceName } from "./stats";
 import type { Crusade, CrusadePhase, InlineBattle, PlannedBattle } from "@/types";
 
 /** Everyone on a planned battle, both sides. */
@@ -57,8 +58,29 @@ export function openPlannedFor(
   return out;
 }
 
-/** "Ana v Ben", or "Ana and Cy v Ben" for uneven sides. */
-export function plannedLabel(p: PlannedBattle, nameOf: (googleId: string) => string): string {
-  const side = (ids: string[]) => (ids.length ? ids.map(nameOf).join(" and ") : "?");
+/**
+ * "Ana v Ben", or "Ana and Cy v Ben" for uneven sides. With `forceOf`,
+ * each player's force follows their name: "Ana (Red Host) v Ben".
+ */
+export function plannedLabel(
+  p: PlannedBattle,
+  nameOf: (googleId: string) => string,
+  forceOf?: (googleId: string) => string | undefined,
+): string {
+  const one = (id: string) => {
+    const force = forceOf?.(id);
+    return force ? `${nameOf(id)} (${force})` : nameOf(id);
+  };
+  const side = (ids: string[]) => (ids.length ? ids.map(one).join(" and ") : "?");
   return `${side(p.sides[0])} v ${side(p.sides[1])}`;
+}
+
+/** Each player's force name(s) in a crusade, by Google ID. */
+export function forcesByPlayer(crusade: Pick<Crusade, "attachedRosters">): Map<string, string> {
+  const out = new Map<string, string[]>();
+  for (const r of crusade.attachedRosters ?? []) {
+    const name = forceName(r);
+    out.set(r.player.googleId, [...(out.get(r.player.googleId) ?? []), name]);
+  }
+  return new Map([...out].map(([id, names]) => [id, names.join(", ")]));
 }

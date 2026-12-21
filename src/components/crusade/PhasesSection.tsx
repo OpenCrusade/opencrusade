@@ -1,7 +1,7 @@
 import { useState } from "react";
 import { Link } from "react-router-dom";
 import { useSetPhases } from "@/hooks/useCrusade";
-import { playedAs, plannedLabel, plannedPlayers } from "@/lib/utils/planned";
+import { forcesByPlayer, playedAs, plannedLabel, plannedPlayers } from "@/lib/utils/planned";
 import { sheetUrl } from "@/lib/sync/sheet-store";
 import { nearEnd } from "@/lib/utils/phases";
 import type { Crusade, CrusadePhase, PlannedBattle } from "@/types";
@@ -46,6 +46,13 @@ export function PhasesSection({
   const played = playedAs(crusade);
   const nameOf = (id: string) =>
     crusade.players.find((p) => p.user.googleId === id)?.user.displayName ?? "A former player";
+  const forces = forcesByPlayer(crusade);
+  const label = (pb: PlannedBattle) => plannedLabel(pb, nameOf, (id) => forces.get(id));
+  const isMine = (pb: PlannedBattle) => !!me && plannedPlayers(pb).includes(me);
+  // Someone with planned games of their own sees just those at first.
+  const hasOwn = phases.some((p) => (p.planned ?? []).some(isMine));
+  const [showAll, setShowAll] = useState(false);
+  const onlyMine = hasOwn && !showAll;
 
   const savePlanned = async (phase: CrusadePhase, planned: PlannedBattle) => {
     const list = phase.planned ?? [];
@@ -75,6 +82,17 @@ export function PhasesSection({
     <section aria-label="Phases" className="flex flex-col gap-3">
       <div className="flex items-center justify-between gap-3 px-1">
         <h2 className="plate-heading m-0">Phases</h2>
+        <div className="flex flex-wrap items-center gap-2">
+        {hasOwn && (
+          <button
+            type="button"
+            className="btn btn-sm"
+            aria-pressed={showAll}
+            onClick={() => setShowAll((v) => !v)}
+          >
+            {showAll ? "Show my games only" : "Show all games"}
+          </button>
+        )}
         {isGm && (
           <button
             type="button"
@@ -86,6 +104,7 @@ export function PhasesSection({
             Add a phase
           </button>
         )}
+        </div>
       </div>
 
       {phases.length === 0 ? (
@@ -96,6 +115,9 @@ export function PhasesSection({
         <ol className="grid gap-4 list-none m-0 p-0 grid-cols-[repeat(auto-fill,minmax(min(300px,100%),1fr))]">
           {phases.map((p, i) => {
             const status = phaseStatus(p, today);
+            const planned = p.planned ?? [];
+            const shown = onlyMine ? planned.filter(isMine) : planned;
+            const hidden = planned.length - shown.length;
             return (
               <li key={p.id} className="card p-5 flex flex-col gap-3">
                 <div className="flex items-start justify-between gap-3">
@@ -141,21 +163,26 @@ export function PhasesSection({
                     </div>
                   </div>
                 )}
-                {((p.planned ?? []).length > 0 || isGm) && (
+                {(planned.length > 0 || isGm) && (
                   <div className="grid gap-2 border-t border-rule pt-3" data-testid="planned-battles">
-                    <h4 className="m-0 text-[13px] font-semibold">Planned battles</h4>
-                    {(p.planned ?? []).length === 0 && (
+                    <h4 className="m-0 text-[13px] font-semibold">
+                      {onlyMine ? "Your planned battles" : "Planned battles"}
+                    </h4>
+                    {planned.length === 0 && (
                       <p className="m-0 text-mute text-[13px]">None yet.</p>
                     )}
+                    {planned.length > 0 && shown.length === 0 && (
+                      <p className="m-0 text-mute text-[13px]">None of yours in this phase.</p>
+                    )}
                     <ul className="m-0 p-0 list-none grid gap-2">
-                      {(p.planned ?? []).map((pb) => {
+                      {shown.map((pb) => {
                         const battle = played.get(pb.id);
-                        const mine = !!me && plannedPlayers(pb).includes(me);
+                        const mine = isMine(pb);
                         const details = [pb.mission, pb.where, pb.when].filter(Boolean).join(", ");
                         return (
                           <li key={pb.id} className="grid gap-0.5 text-[13px]">
                             <div className="flex items-start justify-between gap-2">
-                              <span className="font-semibold text-ink">{plannedLabel(pb, nameOf)}</span>
+                              <span className="font-semibold text-ink">{label(pb)}</span>
                               {battle ? (
                                 <Link
                                   className="chip flex-none bg-plate text-plate-ink no-underline"
@@ -193,7 +220,7 @@ export function PhasesSection({
                                       className="btn-link min-h-0 text-xs text-bad"
                                       disabled={save.isPending}
                                       onClick={() => {
-                                        if (window.confirm(`Remove the planned battle ${plannedLabel(pb, nameOf)}?`))
+                                        if (window.confirm(`Remove the planned battle ${label(pb)}?`))
                                           removePlanned(p, pb.id);
                                       }}
                                     >
@@ -207,6 +234,15 @@ export function PhasesSection({
                         );
                       })}
                     </ul>
+                    {hidden > 0 && (
+                      <button
+                        type="button"
+                        className="btn-link min-h-0 text-xs justify-self-start"
+                        onClick={() => setShowAll(true)}
+                      >
+                        {hidden} other {hidden === 1 ? "battle" : "battles"} in this phase
+                      </button>
+                    )}
                     {isGm && (
                       <div>
                         <button

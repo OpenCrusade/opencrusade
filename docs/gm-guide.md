@@ -149,6 +149,8 @@ You can plan who plays whom in each phase.
 
 Each planned battle shows **To play** until one of its players, or you, records the battle and picks it under **Planned battle**. It then shows **Played**, linked to the battle. A battle that is voided stops counting. Each planned battle has **Edit** and **Remove**.
 
+Each battle shows its players with their forces, for example "Ana (Red Host) v Ben (Blue Lance)". Anyone with planned battles of their own sees only theirs at first; **Show all games** at the top of Phases shows everyone's, and each phase says how many other battles it has. That includes you, if you play as well as run the campaign.
+
 ### House rules
 
 The **House rules** tab holds anything your group plays differently. Only you can change it; every player can read it. Players only see the tab once there is something on it.
