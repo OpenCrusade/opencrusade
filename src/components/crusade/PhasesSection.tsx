@@ -208,9 +208,23 @@ export function PhasesSection({
                               >
                                 Played
                               </Link>
+                            ) : canRecordThis && status !== "Active" && status !== "" ? (
+                              // Outside the phase's dates: not yet, or too late.
+                              <button
+                                type="button"
+                                className="btn btn-sm flex-none"
+                                disabled
+                                title={
+                                  status === "Upcoming"
+                                    ? `This phase begins on ${showDate(p.start)}`
+                                    : `This phase ended on ${showDate(p.end)}`
+                                }
+                              >
+                                Record
+                              </button>
                             ) : canRecordThis ? (
                               <Link
-                                className="btn btn-sm flex-none no-underline"
+                                className="btn btn-sm btn-go flex-none no-underline"
                                 to={`/crusades/${crusade.id}/battles?new=1&planned=${pb.id}`}
                                 aria-label={`Record ${label(pb)}`}
                               >

@@ -48,4 +48,27 @@ describe("Phases: planned battles", () => {
     expect(screen.getAllByText("Ben v Cy")).toHaveLength(2);
     expect(screen.queryByRole("button", { name: "Show all games" })).toBeNull();
   });
+
+  it("only lets you record during the phase's dates", () => {
+    const dated = {
+      ...crusade,
+      phases: [
+        { ...crusade.phases![0], start: "2000-01-01", end: "2000-02-01" },
+        { ...crusade.phases![1], id: "ph3", start: "2999-01-01", end: "2999-02-01", planned: [pb("p4", "a", "c")] },
+        { ...crusade.phases![1], id: "ph4", start: "2000-01-01", end: "2999-02-01", planned: [pb("p5", "a", "b")] },
+      ],
+    } as unknown as Crusade;
+    render(
+      <QueryClientProvider client={new QueryClient()}>
+        <MemoryRouter>
+          <PhasesSection crusade={dated} isGm={false} me="a" canRecord />
+        </MemoryRouter>
+      </QueryClientProvider>,
+    );
+    const off = screen.getAllByRole("button", { name: "Record" });
+    expect(off).toHaveLength(2);
+    off.forEach((b) => expect((b as HTMLButtonElement).disabled).toBe(true));
+    expect(off[1].getAttribute("title")).toMatch(/^This phase begins on/);
+    expect(screen.getByRole("link", { name: "Record Red Host v Ben" }).className).toContain("btn-go");
+  });
 });

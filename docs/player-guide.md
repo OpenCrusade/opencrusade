@@ -287,7 +287,7 @@ If your GM has written house rules, the campaign has a **House rules** tab. Read
 
 You can record a battle once at least two players have forces in the campaign. Your GM can limit recording to themselves.
 
-1. Press **Log battle**. If your GM planned this battle in a phase, you can instead press **Record** next to it in the phase's box. Your planned battles are numbered in the order to play them.
+1. Press **Log battle**. If your GM planned this battle in a phase, you can instead press **Record** next to it in the phase's box. Your planned battles are numbered in the order to play them. **Record** turns green while the phase is running, and is greyed out before it begins and after it ends; use **Log battle** for a battle played outside those dates.
 2. Fill in:
    - **Planned battle**: if the GM planned this battle, pick it. (On the crusade page, Phases lists your own planned battles first; **Show all games** shows everyone's.) Its players and mission are filled in, and it shows as played in the phase.
    - **Mission**: pick from your GM's list if there is one, or type anything.
