@@ -32,7 +32,7 @@ const show = (me: string) =>
 describe("Phases: planned battles", () => {
   it("shows your own games first, with forces, and can show them all", () => {
     show("a");
-    expect(screen.getByText("Ana (Red Host) v Ben")).toBeTruthy();
+    expect(screen.getByText("Red Host v Ben")).toBeTruthy();
     expect(screen.queryByText("Ben v Cy")).toBeNull();
     expect(screen.getByText("None of yours in this phase.")).toBeTruthy();
     expect(screen.getAllByText("1 other battle in this phase")).toHaveLength(2);

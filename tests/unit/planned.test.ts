@@ -68,7 +68,7 @@ describe("planned battles", () => {
       ],
     } as unknown as Crusade);
     expect(plannedLabel(p, (id) => id.toUpperCase(), (id) => forces.get(id))).toBe(
-      "A (Red Host) and C v B (Blues)",
+      "Red Host and C v Blues",
     );
   });
 });

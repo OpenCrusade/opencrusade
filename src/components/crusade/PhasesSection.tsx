@@ -182,7 +182,9 @@ export function PhasesSection({
                         return (
                           <li key={pb.id} className="grid gap-0.5 text-[13px]">
                             <div className="flex items-start justify-between gap-2">
-                              <span className="font-semibold text-ink">{label(pb)}</span>
+                              <span className="font-semibold text-ink" title={plannedLabel(pb, nameOf)}>
+                                {label(pb)}
+                              </span>
                               {battle ? (
                                 <Link
                                   className="chip flex-none bg-plate text-plate-ink no-underline"
