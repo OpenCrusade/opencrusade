@@ -377,6 +377,16 @@
 @utility btn-good {
   color: var(--color-good);
 }
+/* A go-ahead action: green in both themes. */
+@utility btn-go {
+  background: var(--color-good-soft);
+  color: var(--color-good);
+  border-color: var(--color-good);
+  &:hover:not(:disabled) {
+    background: var(--color-good-soft);
+    filter: brightness(1.08);
+  }
+}
 @utility btn-good-solid {
   background: var(--color-plate);
   color: var(--color-plate-ink);

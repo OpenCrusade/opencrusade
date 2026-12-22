@@ -165,86 +165,105 @@ export function PhasesSection({
                 )}
                 {(planned.length > 0 || isGm) && (
                   <div className="grid gap-2 border-t border-rule pt-3" data-testid="planned-battles">
-                    <h4 className="m-0 text-[13px] font-semibold">
-                      {onlyMine ? "Your planned battles" : "Planned battles"}
-                    </h4>
+                    <div className="flex items-baseline justify-between gap-2">
+                      <h4 className="m-0 text-[13px] font-semibold">
+                        {onlyMine ? "Your planned battles" : "Planned battles"}
+                      </h4>
+                      {hidden > 0 && (
+                        <button
+                          type="button"
+                          className="btn-link min-h-0 text-xs text-mute"
+                          onClick={() => setShowAll(true)}
+                          title="Show all games"
+                        >
+                          +{hidden} other{hidden === 1 ? "" : "s"}
+                        </button>
+                      )}
+                    </div>
                     {planned.length === 0 && (
                       <p className="m-0 text-mute text-[13px]">None yet.</p>
                     )}
                     {planned.length > 0 && shown.length === 0 && (
                       <p className="m-0 text-mute text-[13px]">None of yours in this phase.</p>
                     )}
-                    <ul className="m-0 p-0 list-none grid gap-2">
-                      {shown.map((pb) => {
+                    {/* Numbered in the order the GM planned them: the order to play. */}
+                    <ol className="m-0 p-0 list-none grid gap-2.5">
+                      {shown.map((pb, n) => {
                         const battle = played.get(pb.id);
                         const mine = isMine(pb);
+                        const canRecordThis = !battle && canRecord && (mine || isGm);
                         const details = [pb.mission, pb.where, pb.when].filter(Boolean).join(", ");
                         return (
-                          <li key={pb.id} className="grid gap-0.5 text-[13px]">
-                            <div className="flex items-start justify-between gap-2">
-                              <span className="font-semibold text-ink" title={plannedLabel(pb, nameOf)}>
-                                {label(pb)}
+                          <li key={pb.id} className="grid grid-cols-[1.25rem_1fr_auto] gap-x-2 gap-y-0.5 items-center text-[13px]">
+                            <span className="tnum text-mute font-semibold" aria-hidden="true">
+                              {n + 1}
+                            </span>
+                            <span className="font-semibold text-ink min-w-0" title={plannedLabel(pb, nameOf)}>
+                              {label(pb)}
+                            </span>
+                            {battle ? (
+                              <Link
+                                className="chip flex-none bg-plate text-plate-ink no-underline"
+                                to={`/crusades/${crusade.id}/battles/${battle.id}`}
+                              >
+                                Played
+                              </Link>
+                            ) : canRecordThis && status !== "Active" && status !== "" ? (
+                              // Outside the phase's dates: not yet, or too late.
+                              <button
+                                type="button"
+                                className="btn btn-sm flex-none"
+                                disabled
+                                title={
+                                  status === "Upcoming"
+                                    ? `This phase begins on ${showDate(p.start)}`
+                                    : `This phase ended on ${showDate(p.end)}`
+                                }
+                              >
+                                Record
+                              </button>
+                            ) : canRecordThis ? (
+                              <Link
+                                className="btn btn-sm btn-go flex-none no-underline"
+                                to={`/crusades/${crusade.id}/battles?new=1&planned=${pb.id}`}
+                                aria-label={`Record ${label(pb)}`}
+                              >
+                                Record
+                              </Link>
+                            ) : (
+                              <span className="chip flex-none text-mute">To play</span>
+                            )}
+                            {(details || pb.note) && (
+                              <span className="col-start-2 col-span-2 text-mute whitespace-pre-wrap">
+                                {[details, pb.note].filter(Boolean).join(" · ")}
                               </span>
-                              {battle ? (
-                                <Link
-                                  className="chip flex-none bg-plate text-plate-ink no-underline"
-                                  to={`/crusades/${crusade.id}/battles/${battle.id}`}
+                            )}
+                            {isGm && (
+                              <span className="col-start-2 col-span-2 flex flex-wrap gap-x-3">
+                                <button
+                                  type="button"
+                                  className="btn-link min-h-0 text-xs"
+                                  onClick={() => setPlanning({ phase: p, planned: pb })}
                                 >
-                                  Played
-                                </Link>
-                              ) : (
-                                <span className="chip flex-none text-mute">To play</span>
-                              )}
-                            </div>
-                            {details && <span className="text-mute">{details}</span>}
-                            {pb.note && <span className="text-ink-2 whitespace-pre-wrap">{pb.note}</span>}
-                            {(isGm || (!battle && mine && canRecord)) && (
-                              <span className="flex flex-wrap gap-x-3">
-                                {!battle && canRecord && (mine || isGm) && (
-                                  <Link
-                                    className="btn-link min-h-0 text-xs"
-                                    to={`/crusades/${crusade.id}/battles?new=1&planned=${pb.id}`}
-                                  >
-                                    Record this battle
-                                  </Link>
-                                )}
-                                {isGm && (
-                                  <>
-                                    <button
-                                      type="button"
-                                      className="btn-link min-h-0 text-xs"
-                                      onClick={() => setPlanning({ phase: p, planned: pb })}
-                                    >
-                                      Edit
-                                    </button>
-                                    <button
-                                      type="button"
-                                      className="btn-link min-h-0 text-xs text-bad"
-                                      disabled={save.isPending}
-                                      onClick={() => {
-                                        if (window.confirm(`Remove the planned battle ${label(pb)}?`))
-                                          removePlanned(p, pb.id);
-                                      }}
-                                    >
-                                      Remove
-                                    </button>
-                                  </>
-                                )}
+                                  Edit
+                                </button>
+                                <button
+                                  type="button"
+                                  className="btn-link min-h-0 text-xs text-bad"
+                                  disabled={save.isPending}
+                                  onClick={() => {
+                                    if (window.confirm(`Remove the planned battle ${label(pb)}?`))
+                                      removePlanned(p, pb.id);
+                                  }}
+                                >
+                                  Remove
+                                </button>
                               </span>
                             )}
                           </li>
                         );
                       })}
-                    </ul>
-                    {hidden > 0 && (
-                      <button
-                        type="button"
-                        className="btn-link min-h-0 text-xs justify-self-start"
-                        onClick={() => setShowAll(true)}
-                      >
-                        {hidden} other {hidden === 1 ? "battle" : "battles"} in this phase
-                      </button>
-                    )}
+                    </ol>
                     {isGm && (
                       <div>
                         <button
