@@ -60,7 +60,8 @@ export function openPlannedFor(
 
 /**
  * "Ana v Ben", or "Ana and Cy v Ben" for uneven sides. With `forceOf`,
- * each player's force follows their name: "Ana (Red Host) v Ben".
+ * a player with a force is shown by the force's name instead:
+ * "Red Host v Ben".
  */
 export function plannedLabel(
   p: PlannedBattle,
@@ -69,7 +70,7 @@ export function plannedLabel(
 ): string {
   const one = (id: string) => {
     const force = forceOf?.(id);
-    return force ? `${nameOf(id)} (${force})` : nameOf(id);
+    return force || nameOf(id);
   };
   const side = (ids: string[]) => (ids.length ? ids.map(one).join(" and ") : "?");
   return `${side(p.sides[0])} v ${side(p.sides[1])}`;
