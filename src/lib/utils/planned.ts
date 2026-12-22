@@ -76,6 +76,27 @@ export function plannedLabel(
   return `${side(p.sides[0])} v ${side(p.sides[1])}`;
 }
 
+/**
+ * Move one planned battle past its neighbour among `visible` (the
+ * battles on screen), so it changes place with the one the GM can see
+ * even when others are hidden. Returns the list unchanged at either end.
+ */
+export function movePlanned(
+  list: PlannedBattle[],
+  id: string,
+  dir: -1 | 1,
+  visible: string[] = list.map((p) => p.id),
+): PlannedBattle[] {
+  const at = visible.indexOf(id);
+  const other = visible[at + dir];
+  if (at < 0 || !other) return list;
+  const item = list.find((p) => p.id === id)!;
+  const rest = list.filter((p) => p.id !== id);
+  const target = rest.findIndex((p) => p.id === other);
+  rest.splice(dir < 0 ? target : target + 1, 0, item);
+  return rest;
+}
+
 /** Each player's force name(s) in a crusade, by Google ID. */
 export function forcesByPlayer(crusade: Pick<Crusade, "attachedRosters">): Map<string, string> {
   const out = new Map<string, string[]>();

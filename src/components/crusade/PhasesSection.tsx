@@ -1,7 +1,7 @@
 import { useState } from "react";
 import { Link } from "react-router-dom";
 import { useSetPhases } from "@/hooks/useCrusade";
-import { forcesByPlayer, playedAs, plannedLabel, plannedPlayers } from "@/lib/utils/planned";
+import { forcesByPlayer, movePlanned, playedAs, plannedLabel, plannedPlayers } from "@/lib/utils/planned";
 import { sheetUrl } from "@/lib/sync/sheet-store";
 import { nearEnd } from "@/lib/utils/phases";
 import type { Crusade, CrusadePhase, PlannedBattle } from "@/types";
@@ -66,6 +66,12 @@ export function PhasesSection({
     save.mutate(
       phases.map((x) =>
         x.id === phase.id ? { ...x, planned: (x.planned ?? []).filter((p) => p.id !== id) } : x,
+      ),
+    );
+  const movePlannedIn = (phase: CrusadePhase, id: string, dir: -1 | 1, visible: string[]) =>
+    save.mutate(
+      phases.map((x) =>
+        x.id === phase.id ? { ...x, planned: movePlanned(x.planned ?? [], id, dir, visible) } : x,
       ),
     );
   const today = new Date().toLocaleDateString("en-CA"); // YYYY-MM-DD, local
@@ -240,6 +246,24 @@ export function PhasesSection({
                             )}
                             {isGm && (
                               <span className="col-start-2 col-span-2 flex flex-wrap gap-x-3">
+                                <button
+                                  type="button"
+                                  className="btn-link min-h-0 text-xs"
+                                  disabled={save.isPending || n === 0}
+                                  aria-label={`Move ${label(pb)} up`}
+                                  onClick={() => movePlannedIn(p, pb.id, -1, shown.map((x) => x.id))}
+                                >
+                                  Up
+                                </button>
+                                <button
+                                  type="button"
+                                  className="btn-link min-h-0 text-xs"
+                                  disabled={save.isPending || n === shown.length - 1}
+                                  aria-label={`Move ${label(pb)} down`}
+                                  onClick={() => movePlannedIn(p, pb.id, 1, shown.map((x) => x.id))}
+                                >
+                                  Down
+                                </button>
                                 <button
                                   type="button"
                                   className="btn-link min-h-0 text-xs"
