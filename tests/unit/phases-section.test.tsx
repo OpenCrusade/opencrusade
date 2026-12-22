@@ -35,7 +35,9 @@ describe("Phases: planned battles", () => {
     expect(screen.getByText("Red Host v Ben")).toBeTruthy();
     expect(screen.queryByText("Ben v Cy")).toBeNull();
     expect(screen.getByText("None of yours in this phase.")).toBeTruthy();
-    expect(screen.getAllByText("1 other battle in this phase")).toHaveLength(2);
+    expect(screen.getAllByText("+1 other")).toHaveLength(2);
+    // Your own battle can be recorded straight from its row.
+    expect(screen.getByRole("link", { name: "Record Red Host v Ben" })).toBeTruthy();
     fireEvent.click(screen.getByRole("button", { name: "Show all games" }));
     expect(screen.getAllByText("Ben v Cy")).toHaveLength(2);
     expect(screen.getByRole("button", { name: "Show my games only" })).toBeTruthy();
