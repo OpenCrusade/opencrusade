@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { forcesByPlayer, openPlannedFor, playedAs, plannedLabel } from "@/lib/utils/planned";
+import { forcesByPlayer, movePlanned, openPlannedFor, playedAs, plannedLabel } from "@/lib/utils/planned";
 import type { Crusade, InlineBattle } from "@/types";
 
 const player = (googleId: string, role: "gm" | "player" = "player") =>
@@ -70,5 +70,16 @@ describe("planned battles", () => {
     expect(plannedLabel(p, (id) => id.toUpperCase(), (id) => forces.get(id))).toBe(
       "Red Host and C v Blues",
     );
+  });
+
+  it("moves a planned battle up or down, past the neighbour on screen", () => {
+    const pb = (id: string) => ({ id, sides: [[], []], mission: "", where: "", when: "", note: "" }) as never;
+    const list = ["a", "b", "c", "d"].map(pb);
+    const ids = (l: { id: string }[]) => l.map((x) => x.id).join("");
+    expect(ids(movePlanned(list, "c", -1))).toBe("acbd");
+    expect(ids(movePlanned(list, "a", -1))).toBe("abcd");
+    expect(ids(movePlanned(list, "d", 1))).toBe("abcd");
+    // With b and c hidden, d moves above a.
+    expect(ids(movePlanned(list, "d", -1, ["a", "d"]))).toBe("dabc");
   });
 });
