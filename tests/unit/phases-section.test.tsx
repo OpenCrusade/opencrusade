@@ -71,4 +71,20 @@ describe("Phases: planned battles", () => {
     expect(off[1].getAttribute("title")).toMatch(/^This phase begins on/);
     expect(screen.getByRole("link", { name: "Record Red Host v Ben" }).className).toContain("btn-go");
   });
+
+  it("folds a long phase story until it is opened", () => {
+    const story = "A lone ship drifts out of the dark. ".repeat(12);
+    const withStory = { ...crusade, phases: [{ ...crusade.phases![0], text: story }] } as unknown as Crusade;
+    render(
+      <QueryClientProvider client={new QueryClient()}>
+        <MemoryRouter>
+          <PhasesSection crusade={withStory} isGm={false} me="a" canRecord />
+        </MemoryRouter>
+      </QueryClientProvider>,
+    );
+    expect(screen.getByTestId("phase-story").className).toContain("line-clamp-3");
+    fireEvent.click(screen.getByRole("button", { name: "Read the full story" }));
+    expect(screen.getByTestId("phase-story").className).not.toContain("line-clamp-3");
+    expect(screen.getByRole("button", { name: "Show less" })).toBeTruthy();
+  });
 });
