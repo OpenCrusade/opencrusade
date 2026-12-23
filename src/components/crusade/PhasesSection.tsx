@@ -136,9 +136,7 @@ export function PhasesSection({
                     </span>
                   )}
                 </div>
-                {p.text && (
-                  <p className="m-0 text-ink-2 leading-[1.55] whitespace-pre-wrap">{p.text}</p>
-                )}
+                {p.text && <PhaseStory text={p.text} />}
                 {isGm && !p.versionNamed && nearEnd(p, today) && (
                   <div className="grid gap-2 border border-rule bg-paper-2 p-3" data-testid="version-reminder">
                     <p className="m-0 text-[13px] leading-[1.5]">
@@ -482,6 +480,35 @@ function PhaseDialog({
           </button>
         </div>
       </form>
+    </div>
+  );
+}
+
+/** A story this long is folded to its first lines until opened. */
+const STORY_FOLD_CHARS = 220;
+
+/** The phase's story, folded to a few lines if it is long. */
+function PhaseStory({ text }: { text: string }) {
+  const [open, setOpen] = useState(false);
+  const long = text.trim().length > STORY_FOLD_CHARS || text.trim().split(/\n\s*\n/).length > 2;
+  return (
+    <div className="grid gap-1 justify-items-start">
+      <p
+        className={`m-0 text-ink-2 leading-[1.55] whitespace-pre-wrap ${long && !open ? "line-clamp-3" : ""}`}
+        data-testid="phase-story"
+      >
+        {text}
+      </p>
+      {long && (
+        <button
+          type="button"
+          className="btn-link min-h-0 text-xs"
+          aria-expanded={open}
+          onClick={() => setOpen((v) => !v)}
+        >
+          {open ? "Show less" : "Read the full story"}
+        </button>
+      )}
     </div>
   );
 }
