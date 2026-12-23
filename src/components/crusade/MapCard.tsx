@@ -90,7 +90,7 @@ export function MapCard({ crusade, isGm }: { crusade: Crusade; isGm: boolean }) 
               alt={map.caption || "Campaign map"}
               width={map.width}
               height={map.height}
-              className="block w-full h-auto max-h-[520px] object-contain"
+              className="block w-full h-auto max-h-[85vh] object-contain"
             />
           </button>
           <p className="m-0 text-xs text-mute">
